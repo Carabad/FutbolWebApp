@@ -7,6 +7,7 @@ Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
+Use cWebButton.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -21,47 +22,65 @@ Object oZoomEntrenador is a cWebView
     Set Verify_Save_Msg to 0
     Set piMaxWidth to 1024
 
+    Property Boolean pbMantenerVistaAbierta False
+
     Object oliga_DD is a cligaDataDictionary
     End_Object 
 
     Object oequipo_DD is a cequipoDataDictionary
-        Set DDO_Server To oliga_DD
+        Set DDO_Server to oliga_DD
     End_Object 
 
     Object oentrenador_DD is a centrenadorDataDictionary
-        Set DDO_Server To oequipo_DD
+        Set DDO_Server to oequipo_DD
     End_Object 
 
-    Set Main_DD To oentrenador_DD
-    Set Server  To oentrenador_DD
+    Set Main_DD to oentrenador_DD
+    Set Server  to oentrenador_DD
 
 
     Object oWebMainPanel is a cWebPanel
         Set piColumnCount to 12
         WebSetResponsive piColumnCount rmMobile to 4
 
-        Object oligaID is a cWebForm
-            Entry_Item liga.ID
+        Object oentrenadorID is a cWebForm
+            Entry_Item entrenador.ID
             Set piColumnSpan to 2
             Set piColumnIndex to 0
             Set peLabelPosition to lpTop
             Set psLabel to "ID"
-            Set pbPromptButton to True
-
-// ToDo: Fill in the from-child parent Select view object name for navigate forward
-//            WebRegisterPath ntNavigateForward oSelectView
-
-            Procedure OnPrompt
-                Send NavigatePath
-            End_Procedure
         End_Object 
 
-        Object oligaNombre is a cWebForm
-            Entry_Item liga.Nombre
-            Set piColumnSpan to 12
-            Set piColumnIndex to 0
+        Object oentrenadorNombre is a cWebForm
+            Entry_Item entrenador.Nombre
+            Set piColumnSpan to 5
+            Set piColumnIndex to 2
             Set peLabelPosition to lpTop
             Set psLabel to "Nombre"
+        End_Object 
+
+        Object oentrenadorApellido is a cWebForm
+            Entry_Item entrenador.Apellido
+            Set piColumnSpan to 5
+            Set piColumnIndex to 7
+            Set peLabelPosition to lpTop
+            Set psLabel to "Apellido"
+        End_Object 
+
+        Object oentrenadorNacionalidad is a cWebForm
+            Entry_Item entrenador.Nacionalidad
+            Set piColumnSpan to 6
+            Set piColumnIndex to 0
+            Set peLabelPosition to lpTop
+            Set psLabel to "Nacionalidad"
+        End_Object 
+
+        Object oentrenadorEquipoID is a cWebForm
+            Entry_Item entrenador.EquipoID
+            Set piColumnSpan to 3
+            Set piColumnIndex to 6
+            Set peLabelPosition to lpTop
+            Set psLabel to "EquipoID"
             Set pbPromptButton to True
 
 // ToDo: Fill in the from-child parent Select view object name for navigate forward
@@ -72,36 +91,33 @@ Object oZoomEntrenador is a cWebView
             End_Procedure
         End_Object 
 
-        Object oligaPais is a cWebForm
-            Entry_Item liga.Pais
-            Set piColumnSpan to 9
-            Set piColumnIndex to 0
-            Set peLabelPosition to lpTop
-            Set psLabel to "Pais"
-            Set pbPromptButton to True
+        Object oDespedirBtn is a cWebButton
+            Set piColumnSpan to 3
+            Set piColumnIndex to 9
+            Set psCaption to "Despedir"
 
-// ToDo: Fill in the from-child parent Select view object name for navigate forward
-//            WebRegisterPath ntNavigateForward oSelectView
+            Procedure OnClick
+                Boolean bHasRecord
 
-            Procedure OnPrompt
-                Send NavigatePath
+                Get HasRecord of oentrenador_DD to bHasRecord
+                If (not(bHasRecord)) Begin
+                    Send ShowInfoBox "No hay ningún entrenador seleccionado." "Aviso"
+                    Procedure_Return
+                End
+
+                Set pbMantenerVistaAbierta to True
+
+                // Desvincula el equipo actual del entrenador
+                Send Clear of oequipo_DD
+                Move 0 to entrenador.EquipoID
+
+                // Guarda el cambio en el DataDictionary de entrenador sin cerrar la vista
+                Send Request_Save of oentrenador_DD
+                Set pbMantenerVistaAbierta to False
+
+                Send RefreshRecord
+                Send ShowInfoBox "El entrenador ha quedado sin equipo." "Despedido"
             End_Procedure
-        End_Object 
-
-        Object oligaEquipos is a cWebForm
-            Entry_Item liga.Equipos
-            Set piColumnSpan to 2
-            Set piColumnIndex to 0
-            Set peLabelPosition to lpTop
-            Set psLabel to "Equipos"
-        End_Object 
-
-        Object oligaEquiposMax is a cWebForm
-            Entry_Item liga.EquiposMax
-            Set piColumnSpan to 2
-            Set piColumnIndex to 0
-            Set peLabelPosition to lpTop
-            Set psLabel to "EquiposMax"
         End_Object 
     End_Object 
 
@@ -175,8 +191,13 @@ Object oZoomEntrenador is a cWebView
     End_Procedure
 
     Procedure OnViewSaved Handle hoServer Boolean bChanged
-        // Close after save
-        Send NavigateClose Self
+        Boolean bMantener
+
+        Get pbMantenerVistaAbierta to bMantener
+        If (not(bMantener)) Begin
+            // Close after save in normal saves
+            Send NavigateClose Self
+        End
     End_Procedure
 
     // this will close the view after a delete
@@ -206,4 +227,4 @@ Object oZoomEntrenador is a cWebView
 
     End_Procedure
 
-End_Object 
+End_Object

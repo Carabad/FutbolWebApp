@@ -3,6 +3,8 @@
 Open jugador
 Open jugadorposicion
 Open equipo
+Open CodeMast
+Open CodeType
 
 Class cjugadorDataDictionary is a DataDictionary
     
@@ -19,6 +21,54 @@ Class cjugadorDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
+        // Proteger clave primaria
+        Set Key_Field_State Field jugador.ID to True
+        Set Field_Option Field jugador.ID DD_NOPUT to True
+
+        // No permitir modificar Nombre ni Apellido
+        Set Field_Option Field jugador.Nombre DD_NOPUT to True
+        Set Field_Option Field jugador.Apellido DD_NOPUT to True
+
+        // Campos requeridos (NOT NULL)
+        Set Field_Option Field jugador.Nombre DD_REQUIRED to True
+        Set Field_Option Field jugador.Apellido DD_REQUIRED to True
+        Set Field_Option Field jugador.Nacionalidad DD_REQUIRED to True
+
     End_Procedure
+
+    // Valida que jugador.Nacionalidad exista en CodeMast para el tipo de Nacionalidad en CodeType
+    Function Validate_Save Returns Integer
+        Integer iRetval
+        Boolean bFound
+        String sNacionalidad sTipoNac
+
+        Forward Get Validate_Save to iRetval
+        If (iRetval <> 0) Begin
+            Function_Return iRetval
+        End
+
+        // Ajusta este valor al CodeType.Type exacto de vuestra tabla de códigos (p. ej. "NAC" o "NACIONALIDAD")
+        Move "NACIONALIDAD" to sTipoNac
+        Move (Trim(jugador.Nacionalidad)) to sNacionalidad
+
+        If (sNacionalidad <> "") Begin
+            Clear CodeType
+            Move sTipoNac to CodeType.Type
+            Find eq CodeType by Index.1
+
+            Clear CodeMast
+            Move sTipoNac to CodeMast.Type
+            Move sNacionalidad to CodeMast.Code
+            Find eq CodeMast by Index.1
+            Move (Found) to bFound
+
+            If (not(bFound)) Begin
+                Send UserError "La nacionalidad no es válida según CodeMast/CodeType." "Validación de Nacionalidad"
+                Function_Return 1
+            End
+        End
+
+        Function_Return 0
+    End_Function
 
 End_Class
