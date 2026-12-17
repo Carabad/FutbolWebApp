@@ -1,0 +1,215 @@
+﻿// D:\Dataflex\AppSrc\SelectJugadorPosicion.wo
+// SelectJugadorPosicion
+//
+
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebForm.pkg
+Use cWebButton.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+
+Use cligaDataDictionary.dd
+Use cequipoDataDictionary.dd
+Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
+
+Object oSelectJugadorPosicion is a cWebView
+    Set piColumnCount to 12
+    Set psCaption to "Posiciones del Jugador"
+    Set peWebViewStyle to wvsDrilldown
+    Set pbShowCaption to True
+    Set piMaxWidth to 1024
+
+    Property Integer piJugadorID 0
+
+    Object oliga_DD is a cligaDataDictionary
+    End_Object 
+
+    Object oequipo_DD is a cequipoDataDictionary
+        Set DDO_Server to oliga_DD
+    End_Object 
+
+    Object ojugador_DD is a cjugadorDataDictionary
+        Set DDO_Server to oequipo_DD
+    End_Object 
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object 
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+    End_Object 
+
+    Set Main_DD to ojugadorposicion_DD
+    Set Server  to ojugadorposicion_DD
+
+    Function ExistePosicionJugador Integer iJugadorID Integer iPosicionID Returns Boolean
+        Boolean bExiste
+        Move False to bExiste
+
+        Clear jugadorposicion
+        Find ge jugadorposicion by Index.1
+        While (Found and not(bExiste))
+            If ((jugadorposicion.JugadorID = iJugadorID) and (jugadorposicion.PosicionID = iPosicionID)) Begin
+                Move True to bExiste
+            End
+            Find gt jugadorposicion by Index.1
+        Loop
+
+        Function_Return bExiste
+    End_Function
+
+    Procedure AnadirPosicionSeleccionada
+        Integer iJugadorID iPosicionID
+        Boolean bYaExiste
+
+        Get piJugadorID to iJugadorID
+        If (iJugadorID <= 0) Begin
+            Send ShowInfoBox "No hay un jugador seleccionado." "Aviso"
+            Procedure_Return
+        End
+
+        Move posicion.ID to iPosicionID
+        If (iPosicionID <= 0) Begin
+            Send ShowInfoBox "Selecciona una posición de la lista de todas las posiciones." "Aviso"
+            Procedure_Return
+        End
+
+        Get ExistePosicionJugador iJugadorID iPosicionID to bYaExiste
+        If (bYaExiste) Begin
+            Send ShowInfoBox "El jugador ya tiene asignada esa posición." "Aviso"
+            Procedure_Return
+        End
+
+        Clear jugadorposicion
+        Move iJugadorID to jugadorposicion.JugadorID
+        Move iPosicionID to jugadorposicion.PosicionID
+        Save jugadorposicion
+
+        Send FindFromTop of oJugadorPosicionesList
+        Send FindFromTop of oTodasPosicionesList
+    End_Procedure
+
+    Procedure BorrarPosicionSeleccionada
+        Integer iJugadorID iPosicionID
+        Boolean bBorrado
+
+        Get piJugadorID to iJugadorID
+        If (iJugadorID <= 0) Begin
+            Send ShowInfoBox "No hay un jugador seleccionado." "Aviso"
+            Procedure_Return
+        End
+
+        Move jugadorposicion.PosicionID to iPosicionID
+        If (iPosicionID <= 0) Begin
+            Send ShowInfoBox "Selecciona una posición de la lista del jugador." "Aviso"
+            Procedure_Return
+        End
+
+        Move False to bBorrado
+        Clear jugadorposicion
+        Find ge jugadorposicion by Index.1
+        While (Found and not(bBorrado))
+            If ((jugadorposicion.JugadorID = iJugadorID) and (jugadorposicion.PosicionID = iPosicionID)) Begin
+                Delete jugadorposicion
+                Move True to bBorrado
+            End
+            Find gt jugadorposicion by Index.1
+        Loop
+
+        If (not(bBorrado)) Begin
+            Send ShowInfoBox "No se encontró la asignación para borrar." "Aviso"
+            Procedure_Return
+        End
+
+        Send FindFromTop of oJugadorPosicionesList
+        Send FindFromTop of oTodasPosicionesList
+    End_Procedure
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+        WebSetResponsive piColumnCount rmMobile to 4
+
+        Object oJugadorInfoForm is a cWebForm
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set peLabelPosition to lpLeft
+            Set psLabel to "Jugador ID"
+            Set pbEnabled to False
+        End_Object 
+
+        Object oTodasPosicionesList is a cWebList
+            Set piColumnSpan to 6
+            Set piColumnIndex to 0
+            Set piHeight to 260
+            Set psCaption to "Todas las posiciones"
+            Set pbServerOnRowClick to True
+
+            Object oColTodasID is a cWebColumn
+                Entry_Item posicion.ID
+                Set psCaption to "ID"
+                Set piWidth to 70
+            End_Object 
+
+            Object oColTodasNombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posición"
+                Set piWidth to 220
+            End_Object 
+        End_Object 
+
+        Object oJugadorPosicionesList is a cWebList
+            Set piColumnSpan to 6
+            Set piColumnIndex to 6
+            Set piHeight to 260
+            Set psCaption to "Posiciones del jugador"
+            Set pbServerOnRowClick to True
+
+            Object oColJugadorPosID is a cWebColumn
+                Entry_Item jugadorposicion.PosicionID
+                Set psCaption to "ID"
+                Set piWidth to 70
+            End_Object 
+
+            Object oColJugadorPosNombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posición"
+                Set piWidth to 220
+            End_Object 
+        End_Object 
+
+        Object oAnadirBtn is a cWebButton
+            Set psCaption to "Añadir posición"
+
+            Procedure OnClick
+                Send AnadirPosicionSeleccionada
+            End_Procedure
+        End_Object 
+
+        Object oBorrarBtn is a cWebButton
+            Set psCaption to "Borrar posición"
+
+            Procedure OnClick
+                Send BorrarPosicionSeleccionada
+            End_Procedure
+        End_Object 
+    End_Object 
+
+    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+        Integer iID
+
+        Move 0 to iID
+        If (jugador.ID > 0) Begin
+            Move jugador.ID to iID
+        End
+
+        Set piJugadorID to iID
+        WebSet psValue of oJugadorInfoForm to (String(iID))
+        Send FindFromTop of oTodasPosicionesList
+        Send FindFromTop of oJugadorPosicionesList
+    End_Procedure
+
+End_Object

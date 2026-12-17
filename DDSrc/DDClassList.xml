@@ -35,6 +35,17 @@
 			</DDClasses>
 		</Table>
 		<Table>
+			<tableNumber>4</tableNumber>
+			<tableName>jugadorposicion</tableName>
+			<DDClasses>
+				<DDClass>
+					<className>cjugadorposicionDataDictionary</className>
+					<classFile>cjugadorposicionDataDictionary.dd</classFile>
+					<preferred>true</preferred>
+				</DDClass>
+			</DDClasses>
+		</Table>
+		<Table>
 			<tableNumber>5</tableNumber>
 			<tableName>liga</tableName>
 			<DDClasses>
